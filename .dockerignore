@@ -1,0 +1,6 @@
+.git
+.github
+build
+.ci-build
+dist
+*.AppImage

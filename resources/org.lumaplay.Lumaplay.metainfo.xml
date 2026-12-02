@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.lumaplay.Lumaplay</id>
+
+  <name>Lumaplay</name>
+  <summary>Play video and audio files</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <description>
+    <p>
+      Lumaplay is a Qt 6 and libmpv based media player with a dark, compact
+      interface.
+    </p>
+    <p>
+      It plays common video and audio formats, keeps a playlist, supports
+      subtitles and keyboard control, and resumes files where you left off.
+      A-B repeat, the resume position, the screenshot folder and the rendering
+      preset are configurable.
+    </p>
+  </description>
+
+  <developer id="org.lumaplay">
+    <name>Lumaplay contributors</name>
+  </developer>
+
+  <url type="homepage">https://github.com/butter-fly04/lumaplay</url>
+  <url type="bugtracker">https://github.com/butter-fly04/lumaplay/issues</url>
+
+  <launchable type="desktop-id">org.lumaplay.Lumaplay.desktop</launchable>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Player</category>
+    <category>Video</category>
+    <category>Audio</category>
+  </categories>
+
+  <keywords>
+    <keyword>video</keyword>
+    <keyword>audio</keyword>
+    <keyword>player</keyword>
+    <keyword>media</keyword>
+    <keyword>movie</keyword>
+    <keyword>music</keyword>
+  </keywords>
+
+  <provides>
+    <binary>lumaplay</binary>
+    <mediatype>video/mp4</mediatype>
+    <mediatype>video/x-matroska</mediatype>
+    <mediatype>video/webm</mediatype>
+    <mediatype>video/ogg</mediatype>
+    <mediatype>video/quicktime</mediatype>
+    <mediatype>video/x-msvideo</mediatype>
+    <mediatype>video/mpeg</mediatype>
+    <mediatype>audio/mpeg</mediatype>
+    <mediatype>audio/mp4</mediatype>
+    <mediatype>audio/flac</mediatype>
+    <mediatype>audio/ogg</mediatype>
+    <mediatype>audio/x-wav</mediatype>
+  </provides>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.3.1" date="2026-12-02"/>
+    <release version="0.3.0" date="2026-12-02"/>
+    <release version="0.2.2" date="2026-11-30"/>
+    <release version="0.2.1" date="2026-11-30"/>
+    <release version="0.2.0" date="2026-11-30"/>
+    <release version="0.1.6" date="2026-11-29"/>
+    <release version="0.1.5" date="2026-11-29"/>
+    <release version="0.1.4" date="2026-11-29"/>
+    <release version="0.1.3" date="2026-11-28"/>
+    <release version="0.1.2" date="2026-11-27"/>
+  </releases>
+</component>

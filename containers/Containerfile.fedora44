@@ -1,0 +1,33 @@
+# Build environment for the Fedora 44 AppImage.
+#
+# Used by .github/workflows/build-appimages.yml and by
+# packaging/build-appimage.sh. It contains only build/packaging tools; the
+# Lumaplay sources are bind-mounted at run time.
+FROM quay.io/fedora/fedora:44
+
+RUN dnf -y install \
+        cmake \
+        gcc-c++ \
+        make \
+        ninja-build \
+        pkgconf-pkg-config \
+        qt6-qtbase-devel \
+        qt6-qtdeclarative-devel \
+        qt6-qtsvg \
+        qt6-qtwayland \
+        mpv-devel \
+        mesa-dri-drivers \
+        mesa-libGL-devel \
+        patchelf \
+        python3 \
+        file \
+        binutils \
+        curl \
+        tar \
+        gzip \
+        xz \
+        desktop-file-utils \
+        appstream \
+    && dnf clean all
+
+WORKDIR /work

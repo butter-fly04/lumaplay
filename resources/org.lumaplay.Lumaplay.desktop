@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Lumaplay
+GenericName=Media Player
+Comment=Play video and audio files
+Exec=lumaplay %U
+Icon=org.lumaplay.Lumaplay
+Terminal=false
+Categories=AudioVideo;Player;Video;Audio;Qt;
+MimeType=video/mp4;video/x-matroska;video/webm;video/ogg;video/quicktime;video/x-msvideo;video/x-ms-wmv;video/mpeg;video/mp2t;video/3gpp;video/3gpp2;video/x-flv;video/x-f4v;video/x-m4v;video/x-ms-asf;video/dv;video/x-ogm+ogg;video/x-theora+ogg;audio/mpeg;audio/mp4;audio/x-m4a;audio/aac;audio/flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/x-wav;audio/x-ms-wma;audio/x-matroska;audio/x-ape;audio/x-musepack;audio/x-wavpack;audio/x-aiff;audio/x-tta;audio/ac3;audio/eac3;audio/vnd.dts;audio/vnd.dts.hd;
+Keywords=video;audio;player;media;movie;music;playback;mpv;subtitle;subtitles;
+StartupNotify=true
+StartupWMClass=lumaplay
+SingleMainWindow=true
+X-KDE-Protocols=file,http,https

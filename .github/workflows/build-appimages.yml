@@ -1,0 +1,85 @@
+name: Build AppImages
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOCKER_BUILDKIT: 1
+
+jobs:
+  build:
+    name: ${{ matrix.flavor }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: fedora44
+            containerfile: containers/Containerfile.fedora44
+          - flavor: ubuntu24.04
+            containerfile: containers/Containerfile.ubuntu24.04
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up BuildKit
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build the ${{ matrix.flavor }} build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.containerfile }}
+          tags: lumaplay-build:${{ matrix.flavor }}
+          load: true
+          cache-from: type=gha,scope=${{ matrix.flavor }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.flavor }}
+
+      - name: Build the AppImage
+        run: |
+          mkdir -p dist
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            -e SRC=/work \
+            -e WORK="/work/.ci-build/${{ matrix.flavor }}" \
+            -e OUT=/work/dist \
+            -e PACKAGING=/work/packaging \
+            -e SUFFIX="${{ matrix.flavor }}" \
+            lumaplay-build:${{ matrix.flavor }} \
+            bash /work/packaging/ci-build.sh
+
+      - name: Upload the AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lumaplay-${{ matrix.flavor }}
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download the AppImages
+        uses: actions/download-artifact@v4
+        with:
+          # Only the two AppImage artifacts; build-push-action also uploads
+          # internal build records that are not normal downloadable artifacts.
+          pattern: Lumaplay-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create the GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.AppImage
+          generate_release_notes: true

@@ -1,0 +1,15 @@
+# Build output
+/build/
+/.ci-build/
+/dist/
+*.AppImage
+*.AppImage.zsync
+
+# Local player state
+lumaplay-state.ini
+
+# Editors and tooling
+compile_commands.json
+__pycache__/
+*.pyc
+*.user

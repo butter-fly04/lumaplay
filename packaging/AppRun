@@ -1,0 +1,36 @@
+#!/bin/sh
+# AppRun for the Lumaplay AppImage.
+#
+# Points Qt at the bundled QML modules and plugins, points libmpv at the
+# bundled mpv configuration, then launches the player. No desktop files are
+# installed or registered from here; the AppImage carries them for the
+# integration tool to install.
+set -eu
+
+HERE="$(CDPATH= cd -- "$(dirname -- "$(readlink -f "$0")")" && pwd)"
+APPDIR="$HERE"
+export APPDIR
+
+export PATH="$APPDIR/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Both packaging paths are normalised to usr/lib/qt6 so the same AppRun works
+# for a distribution Qt (Fedora) and an aqt Qt (Ubuntu).
+export QT_PLUGIN_PATH="$APPDIR/usr/lib/qt6/plugins"
+export QML_IMPORT_PATH="$APPDIR/usr/lib/qt6/qml"
+export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
+
+# Keep the look identical regardless of the host's Qt style/theme plugins.
+export QT_QUICK_CONTROLS_STYLE=Fusion
+unset QT_QPA_PLATFORMTHEME
+
+# Match the source/container build, which runs through X11/XWayland. On a KDE
+# Wayland session Qt would otherwise pick the Wayland plugin and apply the
+# compositor's 2x scale, making the fixed-size UI twice as large as in the
+# development build. Set QT_QPA_PLATFORM=wayland to opt in.
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+
+export LUMAPLAY_MPV_CONFIG_DIR="$APPDIR/usr/share/lumaplay/mpv"
+export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+exec "$APPDIR/usr/bin/lumaplay" "$@"
