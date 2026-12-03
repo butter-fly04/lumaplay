@@ -398,6 +398,13 @@ Dialog {
     component FlatCombo: ComboBox {
         id: combo
 
+        // The custom background is a plain Rectangle with no implicit height,
+        // and Qt 6.8's Fusion content item has no implicit height either, so
+        // without this the control collapses and clips its text. Qt 6.11
+        // happens to derive a height on its own, which is why only the older
+        // Ubuntu build showed the problem.
+        implicitHeight: 30
+
         font.pixelSize: Theme.fontSize
         palette.window: Theme.controlBar
         palette.windowText: Theme.text
