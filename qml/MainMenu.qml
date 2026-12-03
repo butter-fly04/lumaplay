@@ -119,6 +119,14 @@ AppMenu {
 
     AppMenu {
         title: "Audio"
+
+        AudioMenu {
+            player: menu.player
+            app: menu.app
+        }
+
+        MenuSeparator {}
+
         MenuItem { text: "Volume Up"; onTriggered: if (menu.app) menu.app.volumeStep(5) }
         MenuItem { text: "Volume Down"; onTriggered: if (menu.app) menu.app.volumeStep(-5) }
         MenuItem { text: "Mute"; onTriggered: if (menu.player) menu.player.toggleMute() }

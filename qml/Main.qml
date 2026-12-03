@@ -44,6 +44,7 @@ ApplicationWindow {
         category: "settings"
 
         property bool reducedMotion: false
+        property bool seekPreview: false
         property string profile: "potlike"
         property bool allowOveramp: true
         property real volume: 100
@@ -331,6 +332,16 @@ ApplicationWindow {
     function resetSpeed() {
         mpv.speed = 1.0
         osd.show("Speed 1.00x")
+    }
+
+    function selectAudioTrack(id, label) {
+        mpv.selectAudioTrack(id)
+        osd.show("Audio: " + label)
+    }
+
+    function disableAudio() {
+        mpv.selectAudioTrack(-1)
+        osd.show("Audio off")
     }
 
     function cycleAudioTrack() {
@@ -924,6 +935,7 @@ ApplicationWindow {
         panelPersistent: root.panelPersistent
         controlPanelVisible: controlPanel.visible
         volumeMaximum: root.volumeMaximum
+        showSeekPreview: appSettings.seekPreview
 
         onPlayRequested: root.play()
         onOpenRequested: root.openFiles("play")
@@ -976,6 +988,7 @@ ApplicationWindow {
         parent: Overlay.overlay
         player: mpv
         allowOveramp: root.allowOveramp
+        seekPreview: appSettings.seekPreview
         rememberPosition: appSettings.rememberPosition
         loadFolderSiblings: appSettings.loadFolderSiblings
         captureDirectory: appSettings.captureDirectory
@@ -984,6 +997,7 @@ ApplicationWindow {
         networkCacheEnabled: appSettings.networkCacheEnabled
         networkCacheMiB: appSettings.networkCacheMiB
         onOverampChanged: (enabled) => root.allowOveramp = enabled
+        onSeekPreviewChanged: appSettings.seekPreview = seekPreview
         onRememberPositionChanged: {
             appSettings.rememberPosition = rememberPosition
             mpv.resumePlayback = rememberPosition
@@ -1121,7 +1135,37 @@ ApplicationWindow {
             }
         }
 
-        onOpened: urlField.forceActiveFocus()
+        function looksLikeUrlOrPath(text) {
+            if (text.length === 0)
+                return false
+            if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(text))
+                return true
+            if (/^(magnet|ed2k|rtmp|rtsp|smb|ftp|file|http|https|udp|rtp):/i.test(text))
+                return true
+            if (text.charAt(0) === "/" || text.indexOf("~/") === 0
+                    || text.indexOf("./") === 0 || text.indexOf("../") === 0)
+                return true
+            if (/^[A-Za-z]:[\\/]/.test(text))
+                return true
+            return false
+        }
+
+        function clipboardUrlOrPath() {
+            clipProbe.text = ""
+            clipProbe.paste()
+            var text = clipProbe.text.split(/\r?\n/)[0].trim()
+            clipProbe.text = ""
+            return looksLikeUrlOrPath(text) ? text : ""
+        }
+
+        onOpened: {
+            // Refresh on every open: replace any previous text with the
+            // current clipboard entry, even if the clipboard changed since
+            // the last time the dialog was shown.
+            urlField.text = clipboardUrlOrPath()
+            urlField.forceActiveFocus()
+        }
+        onClosed: urlField.text = ""
         onAccepted: {
             if (urlField.text.length > 0) {
                 panel.addAndPlay(urlField.text)
@@ -1160,6 +1204,15 @@ ApplicationWindow {
                     radius: 3
                 }
             }
+        }
+
+        // Hidden helper used to read the clipboard; TextEdit.paste() works
+        // without focus, unlike requesting the clipboard from the window.
+        TextEdit {
+            id: clipProbe
+            visible: false
+            width: 0
+            height: 0
         }
 
         footer: Rectangle {

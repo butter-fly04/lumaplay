@@ -40,7 +40,14 @@ class MpvObject : public QQuickFramebufferObject
                WRITE setNetworkCacheEnabled NOTIFY networkCacheEnabledChanged)
     Q_PROPERTY(int networkCacheMiB READ networkCacheMiB
                WRITE setNetworkCacheMiB NOTIFY networkCacheMiBChanged)
-    // Subtitle tracks reported by mpv's track-list property.
+    // Preview instances disable audio, subtitles, resume positions and the
+    // cache so they can seek freely without disturbing the main player.
+    Q_PROPERTY(bool previewMode READ previewMode WRITE setPreviewMode
+               NOTIFY previewModeChanged)
+    Q_PROPERTY(double videoAspect READ videoAspect NOTIFY videoAspectChanged)
+    // Audio and subtitle tracks reported by mpv's track-list property.
+    Q_PROPERTY(QVariantList audioTracks READ audioTracks
+               NOTIFY audioTracksChanged)
     Q_PROPERTY(QVariantList subtitleTracks READ subtitleTracks
                NOTIFY subtitleTracksChanged)
 
@@ -65,6 +72,9 @@ public:
     int localCacheMiB() const { return m_localCacheMiB; }
     bool networkCacheEnabled() const { return m_networkCacheEnabled; }
     int networkCacheMiB() const { return m_networkCacheMiB; }
+    bool previewMode() const { return m_previewMode; }
+    double videoAspect() const { return m_videoAspect; }
+    QVariantList audioTracks() const { return m_audioTracks; }
     QVariantList subtitleTracks() const { return m_subtitleTracks; }
 
     void setVolume(double v);
@@ -74,6 +84,7 @@ public:
     void setLocalCacheMiB(int mib);
     void setNetworkCacheEnabled(bool enabled);
     void setNetworkCacheMiB(int mib);
+    void setPreviewMode(bool enabled);
 
     Q_INVOKABLE void loadFile(const QUrl &url);
     Q_INVOKABLE void togglePause();
@@ -95,6 +106,8 @@ public:
     Q_INVOKABLE void addSubtitleFile(const QUrl &url);
     // Reload external subtitle files (mpv's sub-reload command).
     Q_INVOKABLE void reloadSubtitles();
+    // Select an audio track by mpv track id; -1 turns audio off.
+    Q_INVOKABLE void selectAudioTrack(int id);
     // Select a subtitle track by mpv track id; -1 turns subtitles off.
     Q_INVOKABLE void selectSubtitleTrack(int id);
     Q_INVOKABLE void cycleSubtitleTrack();
@@ -116,6 +129,9 @@ signals:
     void localCacheMiBChanged();
     void networkCacheEnabledChanged();
     void networkCacheMiBChanged();
+    void previewModeChanged();
+    void videoAspectChanged();
+    void audioTracksChanged();
     void subtitleTracksChanged();
     void fileLoaded(const QUrl &url);
     void fileEnded(int reason);
@@ -131,7 +147,7 @@ private:
     void initRenderContext();                       // render thread, GL context current
     void renderFrame(QOpenGLFramebufferObject *fbo);  // render thread
     void handlePropertyChange(const mpv_event_property *prop);
-    void updateSubtitleTracks(const mpv_node *node);
+    void updateTracks(const mpv_node *node);
     void loadFileNow(const QUrl &url);              // GUI thread
     void applyCachePolicy(const QUrl &url);
     void savePosition();
@@ -165,5 +181,8 @@ private:
     int m_localCacheMiB = 32;
     bool m_networkCacheEnabled = true;
     int m_networkCacheMiB = 32;
+    bool m_previewMode = false;
+    double m_videoAspect = 16.0 / 9.0;
+    QVariantList m_audioTracks;
     QVariantList m_subtitleTracks;
 };

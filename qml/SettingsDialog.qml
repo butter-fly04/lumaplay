@@ -12,6 +12,7 @@ Dialog {
     property MpvObject player
     property string currentProfile: "potlike"
     property bool allowOveramp: true
+    property bool seekPreview: false
     property bool rememberPosition: true
     property bool loadFolderSiblings: true
     property string captureDirectory: ""
@@ -327,6 +328,14 @@ Dialog {
                 color: Theme.accent
                 font.pixelSize: Theme.smallFontSize
                 font.letterSpacing: 1
+            }
+
+            PanelCheck {
+                id: seekPreviewBox
+                Layout.fillWidth: true
+                text: "Show a video preview when hovering the seek bar"
+                checked: dialog.seekPreview
+                onToggled: dialog.seekPreview = checked
             }
 
             PanelCheck {

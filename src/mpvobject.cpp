@@ -163,6 +163,7 @@ MpvObject::MpvObject(QQuickItem *parent) : QQuickFramebufferObject(parent)
     mpv_observe_property(m_mpv, 0, "eof-reached", MPV_FORMAT_FLAG);
     mpv_observe_property(m_mpv, 0, "media-title", MPV_FORMAT_STRING);
     mpv_observe_property(m_mpv, 0, "track-list", MPV_FORMAT_NODE);
+    mpv_observe_property(m_mpv, 0, "video-params/aspect", MPV_FORMAT_DOUBLE);
 
     connect(this, &MpvObject::mpvEvents, this, &MpvObject::handleMpvEvents,
             Qt::QueuedConnection);
@@ -293,6 +294,8 @@ QByteArray MpvObject::positionKey(const QUrl &url) const
 
 void MpvObject::savePosition()
 {
+    if (m_previewMode)
+        return;
     if (!m_settings || m_currentFile.isEmpty() || !m_hasMedia)
         return;
     if (!m_resumePlayback) {
@@ -315,6 +318,13 @@ void MpvObject::applyCachePolicy(const QUrl &url)
 {
     if (!m_mpv)
         return;
+
+    // Preview handles never cache: they seek constantly and must not compete
+    // with the main player's cache budget.
+    if (m_previewMode) {
+        mpv_set_property_string(m_mpv, "cache", "no");
+        return;
+    }
 
     // Local files and network streams have independent settings. The switch
     // turns the cache fully off; when it is on, the selected size bounds it.
@@ -345,19 +355,25 @@ void MpvObject::applyCachePolicy(const QUrl &url)
 
 void MpvObject::loadFileNow(const QUrl &url)
 {
-    savePosition();  // remember where we were in the previous file
-    m_currentFile = url;
-    emit currentFileChanged();
-    if (m_settings) {
-        m_settings->setValue(QStringLiteral("playback/lastFile"), url.toString());
-        m_settings->sync();
+    if (!m_previewMode) {
+        savePosition();  // remember where we were in the previous file
+        m_currentFile = url;
+        emit currentFileChanged();
+        if (m_settings) {
+            m_settings->setValue(QStringLiteral("playback/lastFile"), url.toString());
+            m_settings->sync();
+        }
+        emit lastFileChanged();
+    } else {
+        m_currentFile = url;
+        emit currentFileChanged();
     }
-    emit lastFileChanged();
 
     applyCachePolicy(url);
     // keep-open pauses at EOF, and mpv carries that pause into the next
-    // loadfile. Opening or advancing to a file should start playing it.
-    mpv_set_property_string(m_mpv, "pause", "no");
+    // loadfile. Opening or advancing to a file should start playing it, but a
+    // preview handle stays paused.
+    mpv_set_property_string(m_mpv, "pause", m_previewMode ? "yes" : "no");
     const QString target = url.isLocalFile() ? url.toLocalFile() : url.toString();
     command({QStringLiteral("loadfile"), target});
 }
@@ -397,9 +413,10 @@ QString MpvObject::getPropertyString(const QString &name) const
     return mpvString(m_mpv, key.constData());
 }
 
-void MpvObject::updateSubtitleTracks(const mpv_node *node)
+void MpvObject::updateTracks(const mpv_node *node)
 {
-    QVariantList tracks;
+    QVariantList audioTracks;
+    QVariantList subtitleTracks;
     if (node && node->format == MPV_FORMAT_NODE_ARRAY && node->u.list) {
         const mpv_node_list *entries = node->u.list;
         for (int i = 0; i < entries->num; ++i) {
@@ -413,6 +430,8 @@ void MpvObject::updateSubtitleTracks(const mpv_node *node)
             QString codec;
             QString filename;
             qint64 id = 0;
+            qint64 channels = 0;
+            qint64 samplerate = 0;
             bool external = false;
             bool selected = false;
             bool forced = false;
@@ -434,6 +453,10 @@ void MpvObject::updateSubtitleTracks(const mpv_node *node)
                     codec = nodeString(value);
                 else if (key == QStringLiteral("external-filename"))
                     filename = nodeString(value);
+                else if (key == QStringLiteral("demux-channel-count"))
+                    channels = nodeInt(value);
+                else if (key == QStringLiteral("demux-samplerate"))
+                    samplerate = nodeInt(value);
                 else if (key == QStringLiteral("external"))
                     external = nodeFlag(value);
                 else if (key == QStringLiteral("selected"))
@@ -444,27 +467,35 @@ void MpvObject::updateSubtitleTracks(const mpv_node *node)
                     def = nodeFlag(value);
             }
 
-            if (type != QStringLiteral("sub"))
-                continue;
-
             QVariantMap track;
             track.insert(QStringLiteral("id"), id);
             track.insert(QStringLiteral("title"), title);
             track.insert(QStringLiteral("lang"), lang);
             track.insert(QStringLiteral("codec"), codec);
-            track.insert(QStringLiteral("filename"), filename);
-            track.insert(QStringLiteral("external"), external);
             track.insert(QStringLiteral("selected"), selected);
-            track.insert(QStringLiteral("forced"), forced);
             track.insert(QStringLiteral("default"), def);
-            tracks.append(track);
+
+            if (type == QStringLiteral("audio")) {
+                track.insert(QStringLiteral("channels"), channels);
+                track.insert(QStringLiteral("samplerate"), samplerate);
+                audioTracks.append(track);
+            } else if (type == QStringLiteral("sub")) {
+                track.insert(QStringLiteral("filename"), filename);
+                track.insert(QStringLiteral("external"), external);
+                track.insert(QStringLiteral("forced"), forced);
+                subtitleTracks.append(track);
+            }
         }
     }
 
-    if (tracks == m_subtitleTracks)
-        return;
-    m_subtitleTracks = tracks;
-    emit subtitleTracksChanged();
+    if (audioTracks != m_audioTracks) {
+        m_audioTracks = audioTracks;
+        emit audioTracksChanged();
+    }
+    if (subtitleTracks != m_subtitleTracks) {
+        m_subtitleTracks = subtitleTracks;
+        emit subtitleTracksChanged();
+    }
 }
 
 void MpvObject::addSubtitleFile(const QUrl &url)
@@ -479,6 +510,16 @@ void MpvObject::addSubtitleFile(const QUrl &url)
 }
 
 void MpvObject::reloadSubtitles() { command({QStringLiteral("sub-reload")}); }
+
+void MpvObject::selectAudioTrack(int id)
+{
+    if (id < 0) {
+        mpv_set_property_string(m_mpv, "aid", "no");
+        return;
+    }
+    const QByteArray value = QByteArray::number(id);
+    mpv_set_property_string(m_mpv, "aid", value.constData());
+}
 
 void MpvObject::selectSubtitleTrack(int id)
 {
@@ -596,6 +637,29 @@ void MpvObject::setNetworkCacheMiB(int mib)
         applyCachePolicy(m_currentFile);
 }
 
+void MpvObject::setPreviewMode(bool enabled)
+{
+    if (m_previewMode == enabled)
+        return;
+    m_previewMode = enabled;
+    if (m_mpv && enabled) {
+        // A preview handle only decodes frames at the hovered position. It
+        // must not play audio, show subtitles, resume a saved position or
+        // build a cache, and fast (non-exact) seeks keep hovering responsive.
+        mpv_set_property_string(m_mpv, "audio", "no");
+        mpv_set_property_string(m_mpv, "ao", "null");
+        mpv_set_property_string(m_mpv, "sub-visibility", "no");
+        mpv_set_property_string(m_mpv, "hr-seek", "no");
+        mpv_set_property_string(m_mpv, "cache", "no");
+        mpv_set_property_string(m_mpv, "vd-lavc-threads", "1");
+        mpv_set_property_string(m_mpv, "keep-open", "yes");
+        mpv_set_property_string(m_mpv, "pause", "yes");
+        // Resolve network URLs to a small video-only stream for previews.
+        mpv_set_property_string(m_mpv, "ytdl-format", "worstvideo/worst");
+    }
+    emit previewModeChanged();
+}
+
 // -- events -------------------------------------------------------------------
 void MpvObject::handleMpvEvents()
 {
@@ -612,8 +676,9 @@ void MpvObject::handleMpvEvents()
             m_hasMedia = true;
             m_eofReached = false;
             // keep-open pauses at the end of the previous file; a file that is
-            // starting now must not inherit that pause.
-            mpv_set_property_string(m_mpv, "pause", "no");
+            // starting now must not inherit that pause. Preview handles stay
+            // paused so they only render the frame at the requested position.
+            mpv_set_property_string(m_mpv, "pause", m_previewMode ? "yes" : "no");
             // mpv does not necessarily emit a property-change event when a
             // file starts, so the transport state must be read back here.
             int pausedFlag = 0;
@@ -627,8 +692,9 @@ void MpvObject::handleMpvEvents()
                               << "codec" << mpvString(m_mpv, "video-codec")
                               << "hwdec" << mpvString(m_mpv, "hwdec-current");
             // Restore this file's saved position (unless it was finished).
+            // Preview handles never resume.
             m_resumePosition = 0.0;
-            if (m_resumePlayback && m_settings && !m_currentFile.isEmpty()) {
+            if (!m_previewMode && m_resumePlayback && m_settings && !m_currentFile.isEmpty()) {
                 const QString key = QStringLiteral("positions/")
                                     + QString::fromLatin1(positionKey(m_currentFile));
                 if (m_settings->contains(key)) {
@@ -722,6 +788,12 @@ void MpvObject::handlePropertyChange(const mpv_event_property *prop)
         m_mediaTitle = QString::fromUtf8(*static_cast<char **>(prop->data));
         emit mediaTitleChanged();
     } else if (name == "track-list" && prop->format == MPV_FORMAT_NODE) {
-        updateSubtitleTracks(static_cast<const mpv_node *>(prop->data));
+        updateTracks(static_cast<const mpv_node *>(prop->data));
+    } else if (name == "video-params/aspect" && prop->format == MPV_FORMAT_DOUBLE) {
+        const double aspect = *static_cast<double *>(prop->data);
+        if (aspect > 0.0 && aspect != m_videoAspect) {
+            m_videoAspect = aspect;
+            emit videoAspectChanged();
+        }
     }
 }

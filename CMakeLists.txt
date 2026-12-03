@@ -29,6 +29,7 @@ set(LUMAPLAY_QML_FILES
     qml/PlaylistTabDialog.qml
     qml/MainMenu.qml
     qml/AppMenu.qml
+    qml/AudioMenu.qml
     qml/SubtitleMenu.qml
     qml/SettingsDialog.qml
     qml/ControlPanel.qml

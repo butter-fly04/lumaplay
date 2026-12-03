@@ -15,6 +15,7 @@ Item {
     property bool panelVisible: false
     property bool panelPersistent: false
     property bool controlPanelVisible: false
+    property bool showSeekPreview: false
     property real volumeMaximum: 200
 
     readonly property bool hovered: hover.hovered
@@ -136,6 +137,8 @@ Item {
         }
         position: bar.player.position
         duration: bar.player.duration
+        source: bar.player.currentFile
+        showPreview: bar.showSeekPreview
         onSeekRequested: (seconds) => bar.player.seek(seconds)
     }
 
