@@ -16,6 +16,8 @@ native Qt Quick application and shares no code with it.
 - Seek bar with hover preview, volume control and A-B repeat.
 - Playlist dock with persistent tabs, folder loading and `.m3u`/`.m3u8`/`.pls`
   support.
+- Audio track selection for multi-language files.
+- Optional seek-bar thumbnail preview, disabled by default.
 - Subtitle track selection, external subtitle loading, timing offset and
   persistent styling.
 - Per-file resume positions.
