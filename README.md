@@ -7,6 +7,8 @@ playlist, and a configurable rendering pipeline.
 The interface takes cues from PotPlayer's dense dark skin, but Lumaplay is a
 native Qt Quick application and shares no code with it.
 
+![Lumaplay playing a video with the playlist dock open](docs/screenshot.png)
+
 ## Features
 
 - Video and audio playback through libmpv, including hardware decoding.
