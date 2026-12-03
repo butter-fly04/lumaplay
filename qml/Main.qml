@@ -45,6 +45,7 @@ ApplicationWindow {
 
         property bool reducedMotion: false
         property bool seekPreview: false
+        property bool previewCacheEnabled: false
         property string profile: "potlike"
         property bool allowOveramp: true
         property real volume: 100
@@ -936,6 +937,7 @@ ApplicationWindow {
         controlPanelVisible: controlPanel.visible
         volumeMaximum: root.volumeMaximum
         showSeekPreview: appSettings.seekPreview
+        previewCacheEnabled: appSettings.previewCacheEnabled
 
         onPlayRequested: root.play()
         onOpenRequested: root.openFiles("play")
@@ -989,6 +991,7 @@ ApplicationWindow {
         player: mpv
         allowOveramp: root.allowOveramp
         seekPreview: appSettings.seekPreview
+        previewCacheEnabled: appSettings.previewCacheEnabled
         rememberPosition: appSettings.rememberPosition
         loadFolderSiblings: appSettings.loadFolderSiblings
         captureDirectory: appSettings.captureDirectory
@@ -998,6 +1001,7 @@ ApplicationWindow {
         networkCacheMiB: appSettings.networkCacheMiB
         onOverampChanged: (enabled) => root.allowOveramp = enabled
         onSeekPreviewChanged: appSettings.seekPreview = seekPreview
+        onPreviewCacheEnabledChanged: appSettings.previewCacheEnabled = previewCacheEnabled
         onRememberPositionChanged: {
             appSettings.rememberPosition = rememberPosition
             mpv.resumePlayback = rememberPosition

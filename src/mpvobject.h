@@ -44,6 +44,8 @@ class MpvObject : public QQuickFramebufferObject
     // cache so they can seek freely without disturbing the main player.
     Q_PROPERTY(bool previewMode READ previewMode WRITE setPreviewMode
                NOTIFY previewModeChanged)
+    Q_PROPERTY(bool previewCacheEnabled READ previewCacheEnabled
+               WRITE setPreviewCacheEnabled NOTIFY previewCacheEnabledChanged)
     Q_PROPERTY(double videoAspect READ videoAspect NOTIFY videoAspectChanged)
     // Audio and subtitle tracks reported by mpv's track-list property.
     Q_PROPERTY(QVariantList audioTracks READ audioTracks
@@ -73,6 +75,7 @@ public:
     bool networkCacheEnabled() const { return m_networkCacheEnabled; }
     int networkCacheMiB() const { return m_networkCacheMiB; }
     bool previewMode() const { return m_previewMode; }
+    bool previewCacheEnabled() const { return m_previewCacheEnabled; }
     double videoAspect() const { return m_videoAspect; }
     QVariantList audioTracks() const { return m_audioTracks; }
     QVariantList subtitleTracks() const { return m_subtitleTracks; }
@@ -85,6 +88,7 @@ public:
     void setNetworkCacheEnabled(bool enabled);
     void setNetworkCacheMiB(int mib);
     void setPreviewMode(bool enabled);
+    void setPreviewCacheEnabled(bool enabled);
 
     Q_INVOKABLE void loadFile(const QUrl &url);
     Q_INVOKABLE void togglePause();
@@ -130,6 +134,7 @@ signals:
     void networkCacheEnabledChanged();
     void networkCacheMiBChanged();
     void previewModeChanged();
+    void previewCacheEnabledChanged();
     void videoAspectChanged();
     void audioTracksChanged();
     void subtitleTracksChanged();
@@ -150,6 +155,7 @@ private:
     void updateTracks(const mpv_node *node);
     void loadFileNow(const QUrl &url);              // GUI thread
     void applyCachePolicy(const QUrl &url);
+    void applyPreviewCachePolicy();
     void savePosition();
     QByteArray positionKey(const QUrl &url) const;
 
@@ -182,6 +188,7 @@ private:
     bool m_networkCacheEnabled = true;
     int m_networkCacheMiB = 32;
     bool m_previewMode = false;
+    bool m_previewCacheEnabled = false;
     double m_videoAspect = 16.0 / 9.0;
     QVariantList m_audioTracks;
     QVariantList m_subtitleTracks;

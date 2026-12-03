@@ -2,10 +2,10 @@ import QtQuick
 import Lumaplay
 import "Util.js" as Util
 
-// Gold seek bar with hover growth, a knob and a time tooltip, matching the
-// reference player's proportions.
+// Gold seek bar with hover growth, a knob and an optional frame preview,
+// matching the reference player's proportions.
 Item {
-    id: seek
+    id: seekBar
 
     property double position: 0
     property double duration: 0
@@ -13,6 +13,7 @@ Item {
     // The hover preview (frame thumbnail + timestamp) is optional and off by
     // default. `source` is the file the preview handle should open.
     property bool showPreview: false
+    property bool previewCacheEnabled: false
     property url source
     property double previewSeconds: 0
 
@@ -63,7 +64,7 @@ Item {
     Rectangle {
         id: track
         width: parent.width
-        height: seek.active ? 4 : 3
+        height: seekBar.active ? 4 : 3
         anchors.verticalCenter: parent.verticalCenter
         radius: height / 2
         color: Theme.track
@@ -72,14 +73,14 @@ Item {
         }
 
         Rectangle {
-            width: parent.width * seek.bufferedRatio
+            width: parent.width * seekBar.bufferedRatio
             height: parent.height
             radius: parent.radius
             color: Theme.trackBuffered
         }
 
         Rectangle {
-            width: parent.width * seek.ratio
+            width: parent.width * seekBar.ratio
             height: parent.height
             radius: parent.radius
             color: Theme.accent
@@ -92,11 +93,11 @@ Item {
         height: 11
         radius: width / 2
         color: "white"
-        x: track.width * seek.ratio - width / 2
+        x: track.width * seekBar.ratio - width / 2
         anchors.verticalCenter: parent.verticalCenter
         // The reference keeps the time bar clean; the thumb only shows while
         // the user is hovering or dragging.
-        opacity: seek.active ? 1 : 0
+        opacity: seekBar.active ? 1 : 0
         scale: mouse.pressed ? 1.2 : 1.0
         Behavior on opacity {
             NumberAnimation { duration: Theme.tooltipFade }
@@ -113,23 +114,23 @@ Item {
         cursorShape: Qt.PointingHandCursor
 
         function target() {
-            return Util.clamp(mouseX / Math.max(1, seek.width), 0, 1) * seek.duration
+            return Util.clamp(mouseX / Math.max(1, seekBar.width), 0, 1) * seekBar.duration
         }
 
-        onEntered: seek.updatePreview()
-        onPressed: seek.seekRequested(target())
+        onEntered: seekBar.updatePreview()
+        onPressed: seekBar.seekRequested(target())
         onPositionChanged: {
             if (pressed)
-                seek.seekRequested(target())
+                seekBar.seekRequested(target())
             else
-                seek.updatePreview()
+                seekBar.updatePreview()
         }
-        onExited: seek.hidePreview()
+        onExited: seekBar.hidePreview()
     }
 
     Loader {
         id: previewLoader
-        active: seek.showPreview && seek.duration > 0
+        active: seekBar.showPreview && seekBar.duration > 0
         sourceComponent: previewComponent
     }
 
@@ -137,7 +138,7 @@ Item {
         id: previewTimer
         interval: 120
         repeat: false
-        onTriggered: seek.applyPreview()
+        onTriggered: seekBar.applyPreview()
     }
 
     // A second, independent libmpv instance. It stays paused, has no audio or
@@ -160,7 +161,7 @@ Item {
             readonly property real frameHeight: {
                 var h = 180
                 var w = h * aspect
-                var maxW = seek.width > 0 ? seek.width : 320
+                var maxW = seekBar.width > 0 ? seekBar.width : 320
                 if (w > maxW) {
                     w = maxW
                     h = w / aspect
@@ -175,7 +176,7 @@ Item {
 
             width: frameWidth
             height: frameHeight + 22
-            x: Math.max(0, Math.min(seek.width - width, hoverX - width / 2))
+            x: Math.max(0, Math.min(seekBar.width - width, hoverX - width / 2))
             y: -height - 8
 
             function showAt(mouseX, seconds) {
@@ -201,6 +202,7 @@ Item {
                     id: previewPlayer
                     anchors.fill: parent
                     previewMode: true
+                    previewCacheEnabled: seekBar.previewCacheEnabled
                     onFileLoaded: if (previewPopup.visible)
                                       previewPlayer.seek(previewPopup.previewPosition)
                 }

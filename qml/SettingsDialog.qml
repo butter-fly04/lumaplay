@@ -13,6 +13,7 @@ Dialog {
     property string currentProfile: "potlike"
     property bool allowOveramp: true
     property bool seekPreview: false
+    property bool previewCacheEnabled: false
     property bool rememberPosition: true
     property bool loadFolderSiblings: true
     property string captureDirectory: ""
@@ -336,6 +337,26 @@ Dialog {
                 text: "Show a video preview when hovering the seek bar"
                 checked: dialog.seekPreview
                 onToggled: dialog.seekPreview = checked
+            }
+
+            PanelCheck {
+                id: previewCacheBox
+                Layout.fillWidth: true
+                enabled: dialog.seekPreview
+                text: "Faster thumbnail preview (uses more memory)"
+                checked: dialog.previewCacheEnabled
+                onToggled: dialog.previewCacheEnabled = checked
+            }
+
+            Text {
+                text: "The thumbnail instance uses libmpv's default demuxer "
+                      + "cache instead of disabling caching. Hovering becomes "
+                      + "more responsive, but it will use noticeably more memory."
+                color: Theme.textFaint
+                font.pixelSize: Theme.smallFontSize
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+                Layout.leftMargin: 26
             }
 
             PanelCheck {

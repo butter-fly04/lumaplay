@@ -319,10 +319,10 @@ void MpvObject::applyCachePolicy(const QUrl &url)
     if (!m_mpv)
         return;
 
-    // Preview handles never cache: they seek constantly and must not compete
-    // with the main player's cache budget.
+    // Preview handles use their own cache policy, independent of the main
+    // player's settings.
     if (m_previewMode) {
-        mpv_set_property_string(m_mpv, "cache", "no");
+        applyPreviewCachePolicy();
         return;
     }
 
@@ -650,7 +650,7 @@ void MpvObject::setPreviewMode(bool enabled)
         mpv_set_property_string(m_mpv, "ao", "null");
         mpv_set_property_string(m_mpv, "sub-visibility", "no");
         mpv_set_property_string(m_mpv, "hr-seek", "no");
-        mpv_set_property_string(m_mpv, "cache", "no");
+        applyPreviewCachePolicy();
         mpv_set_property_string(m_mpv, "vd-lavc-threads", "1");
         mpv_set_property_string(m_mpv, "keep-open", "yes");
         mpv_set_property_string(m_mpv, "pause", "yes");
@@ -658,6 +658,25 @@ void MpvObject::setPreviewMode(bool enabled)
         mpv_set_property_string(m_mpv, "ytdl-format", "worstvideo/worst");
     }
     emit previewModeChanged();
+}
+
+void MpvObject::setPreviewCacheEnabled(bool enabled)
+{
+    if (m_previewCacheEnabled == enabled)
+        return;
+    m_previewCacheEnabled = enabled;
+    applyPreviewCachePolicy();
+    emit previewCacheEnabledChanged();
+}
+
+void MpvObject::applyPreviewCachePolicy()
+{
+    if (!m_mpv || !m_previewMode)
+        return;
+    // Off: preview seeks never build a cache. On: keep mpv's default demuxer
+    // limits (150 MiB forward / 50 MiB back), which makes repeats much faster
+    // at the cost of memory.
+    mpv_set_property_string(m_mpv, "cache", m_previewCacheEnabled ? "yes" : "no");
 }
 
 // -- events -------------------------------------------------------------------
