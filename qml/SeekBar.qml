@@ -16,6 +16,7 @@ Item {
     property bool previewCacheEnabled: false
     property url source
     property double previewSeconds: 0
+    property double appliedSeconds: -1
 
     signal seekRequested(double seconds)
 
@@ -29,7 +30,6 @@ Item {
             item.moveTo(mouse.mouseX)
             item.showAt(mouse.mouseX, seconds)
         }
-        previewTimer.restart()
     }
 
     function applyPreview() {
@@ -39,13 +39,19 @@ Item {
         var player = item.player
         if (!player)
             return
-        if (String(player.currentFile) !== String(source))
+        if (String(player.currentFile) !== String(source)) {
             player.loadFile(source)
+            appliedSeconds = -1
+        }
+        // The handle is paused; skip redundant seeks while the pointer rests.
+        if (player.hasMedia && Math.abs(previewSeconds - appliedSeconds) < 0.001)
+            return
         player.seek(previewSeconds)
+        appliedSeconds = previewSeconds
     }
 
     function hidePreview() {
-        previewTimer.stop()
+        appliedSeconds = -1
         var item = previewLoader.item
         if (item)
             item.hide()
@@ -134,10 +140,15 @@ Item {
         sourceComponent: previewComponent
     }
 
+    // Throttle (not debounce) the seeks: keep updating while the pointer moves
+    // instead of waiting for it to stop. mpc-qt does the same by seeking on
+    // every hover update.
     Timer {
         id: previewTimer
-        interval: 120
-        repeat: false
+        interval: 50
+        repeat: true
+        running: seekBar.showPreview && mouse.containsMouse
+                 && !mouse.pressed && seekBar.duration > 0
         onTriggered: seekBar.applyPreview()
     }
 

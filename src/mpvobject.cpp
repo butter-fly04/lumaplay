@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QCryptographicHash>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
@@ -13,9 +14,14 @@
 #include <QQuickOpenGLUtils>
 #include <QStandardPaths>
 #include <QVariantMap>
+#include <QTimer>
 #include <QtGui/qguiapplication_platform.h>
 
 #include <vector>
+
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 
 namespace {
 
@@ -43,6 +49,17 @@ void onMpvRedraw(void *ctx)
     // Called from an mpv thread when a new frame is ready.
     QMetaObject::invokeMethod(static_cast<MpvObject *>(ctx), &QQuickItem::update,
                               Qt::QueuedConnection);
+}
+
+// Destroying the preview handle frees a lot of small allocations (mpv's core,
+// decoder, demuxer and frame buffers). glibc keeps those pages in its arenas,
+// so RSS stays high even though the memory is reusable. Returning the free
+// pages to the OS makes disabling the preview visibly release memory.
+void trimHeap()
+{
+#if defined(__GLIBC__)
+    malloc_trim(0);
+#endif
 }
 
 QString mpvString(mpv_handle *mpv, const char *name)
@@ -192,6 +209,16 @@ MpvObject::~MpvObject()
         m_renderCtx = nullptr;
     }
     mpv_terminate_destroy(m_mpv);
+
+    if (m_previewMode) {
+        trimHeap();
+        // The scene graph may still hold the item's framebuffer until it next
+        // syncs, and the GL driver frees its own structures shortly after the
+        // context work drains. Trim again once that has settled.
+        if (QCoreApplication *app = QCoreApplication::instance()) {
+            QTimer::singleShot(1000, app, [] { trimHeap(); });
+        }
+    }
 }
 
 QQuickFramebufferObject::Renderer *MpvObject::createRenderer() const
@@ -650,8 +677,11 @@ void MpvObject::setPreviewMode(bool enabled)
         mpv_set_property_string(m_mpv, "ao", "null");
         mpv_set_property_string(m_mpv, "sub-visibility", "no");
         mpv_set_property_string(m_mpv, "hr-seek", "no");
+        // mpc-qt's preview instance uses software decoding. Inheriting the
+        // main player's hwdec=auto-safe gave the preview handle its own set of
+        // hardware surfaces, costing roughly 50 MiB and slowing seeks.
+        mpv_set_property_string(m_mpv, "hwdec", "no");
         applyPreviewCachePolicy();
-        mpv_set_property_string(m_mpv, "vd-lavc-threads", "1");
         mpv_set_property_string(m_mpv, "keep-open", "yes");
         mpv_set_property_string(m_mpv, "pause", "yes");
         // Resolve network URLs to a small video-only stream for previews.
