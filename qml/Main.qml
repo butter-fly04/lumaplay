@@ -1441,7 +1441,7 @@ ApplicationWindow {
             anchors.margins: 16
 
             Text {
-                text: "Lumaplay 0.3.1"
+                text: "Lumaplay 0.3.2"
                 color: Theme.text
                 font.pixelSize: Theme.largeFontSize
                 font.weight: Font.DemiBold
