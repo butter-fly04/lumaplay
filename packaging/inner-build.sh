@@ -57,7 +57,14 @@ python3 "$PACKAGING/deploy-qt.py" "$APPDIR" "$SRC/qml"
 # the loader path for the closure scan so those libraries get bundled too.
 qt_libs="$(qtpaths6 --query QT_INSTALL_LIBS 2>/dev/null || true)"
 if [ -n "$qt_libs" ]; then
-    export LD_LIBRARY_PATH="$qt_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    # Only extend the loader path when Qt lives outside the default search
+    # paths (for example an aqt-installed Qt under /opt). Prepending a default
+    # path such as /usr/lib64 would shadow ld.so.conf entries like RPM Fusion's
+    # /usr/lib64/ffmpeg and make ldd bundle ffmpeg-free's libavcodec instead of
+    # libavcodec-freeworld.
+    if ! ldconfig -p 2>/dev/null | grep -qF -- "$qt_libs/"; then
+        export LD_LIBRARY_PATH="$qt_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    fi
 fi
 
 log "Bundling ELF dependency closure"
