@@ -5,7 +5,14 @@
 # Lumaplay sources are bind-mounted at run time.
 FROM quay.io/fedora/fedora:44
 
+# Fedora's ffmpeg-free build disables the native H.264/HEVC/VC-1 decoders
+# (only libopenh264 is available for H.264). Those decoders are required for
+# VA-API hardware decoding, so an AppImage built against ffmpeg-free silently
+# falls back to software decoding and drops frames on 4K video. RPM Fusion's
+# libavcodec-freeworld provides the full FFmpeg decoder set.
 RUN dnf -y install \
+        "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
+    && dnf -y install \
         cmake \
         gcc-c++ \
         make \
@@ -28,6 +35,7 @@ RUN dnf -y install \
         xz \
         desktop-file-utils \
         appstream \
+        libavcodec-freeworld \
     && dnf clean all
 
 WORKDIR /work
