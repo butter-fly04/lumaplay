@@ -297,7 +297,7 @@ Popup {
 
     function stepSpeed(delta) {
         var s = Math.round((player.speed + delta) * 10) / 10
-        player.setSpeed(Util.clamp(s, 0.1, 4.0))
+        player.speed = Util.clamp(s, 0.1, 4.0)
     }
 
     function setAPoint() {
@@ -1049,7 +1049,7 @@ Popup {
                             to: 4.0
                             stepSize: 0.05
                             value: panel.player.speed
-                            onMoved: panel.player.setSpeed(value)
+                            onMoved: panel.player.speed = value
 
                             // Follow external speed changes (hotkeys, Default)
                             // without fighting the user's drag.
@@ -1072,7 +1072,7 @@ Popup {
                         PanelButton {
                             width: 76; height: 26; text: "Default"
                             anchors.verticalCenter: parent.verticalCenter
-                            onClicked: panel.player.setSpeed(1.0)
+                            onClicked: panel.player.speed = 1.0
                         }
                     }
 

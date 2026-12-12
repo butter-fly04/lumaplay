@@ -59,12 +59,12 @@ AppMenu {
         MenuSeparator {}
         AppMenu {
             title: "Speed"
-            MenuItem { text: "0.5×"; onTriggered: if (menu.player) menu.player.setSpeed(0.5) }
-            MenuItem { text: "0.75×"; onTriggered: if (menu.player) menu.player.setSpeed(0.75) }
-            MenuItem { text: "1.0×"; onTriggered: if (menu.player) menu.player.setSpeed(1.0) }
-            MenuItem { text: "1.25×"; onTriggered: if (menu.player) menu.player.setSpeed(1.25) }
-            MenuItem { text: "1.5×"; onTriggered: if (menu.player) menu.player.setSpeed(1.5) }
-            MenuItem { text: "2.0×"; onTriggered: if (menu.player) menu.player.setSpeed(2.0) }
+            MenuItem { text: "0.5×"; onTriggered: if (menu.player) menu.player.speed = 0.5 }
+            MenuItem { text: "0.75×"; onTriggered: if (menu.player) menu.player.speed = 0.75 }
+            MenuItem { text: "1.0×"; onTriggered: if (menu.player) menu.player.speed = 1.0 }
+            MenuItem { text: "1.25×"; onTriggered: if (menu.player) menu.player.speed = 1.25 }
+            MenuItem { text: "1.5×"; onTriggered: if (menu.player) menu.player.speed = 1.5 }
+            MenuItem { text: "2.0×"; onTriggered: if (menu.player) menu.player.speed = 2.0 }
         }
     }
 
