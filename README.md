@@ -4,8 +4,8 @@ Lumaplay is a compact media player for Linux, built with Qt 6/QML on top of
 libmpv. It uses a frameless dark interface with a gold accent, a docked
 playlist, and a configurable rendering pipeline.
 
-The interface takes cues from PotPlayer's dense dark skin, but Lumaplay is a
-native Qt Quick application and shares no code with it.
+Lumaplay is a native Qt Quick application. 
+The interface takes cues from PotPlayer's dense dark skin.
 
 ![Lumaplay playing a video with the playlist dock open](docs/screenshot.png)
 
